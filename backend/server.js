@@ -51,7 +51,7 @@ app.post("/register", (req, res) => {
   const {id, name, fname, lname, email, password } = req.body;
 
   const sql =
-    "INSERT INTO std (id, name, fname, lname, email, password) VALUES (?,?, ?, ?, ?, ?)";
+    "INSERT INTO stds (id, name, fname, lname, email, password) VALUES (?,?, ?, ?, ?, ?)";
 
   const values = [id, name, fname, lname, email, password];
 
@@ -77,7 +77,7 @@ app.post("/login", (req, res) => {
   const { email, password } = req.body;
 
   const sql =
-    "SELECT * FROM std WHERE email = ? AND password = ?";
+    "SELECT * FROM stds WHERE email = ? AND password = ?";
 
   db.query(sql, [email, password], (err, result) => {
     if (err) {
