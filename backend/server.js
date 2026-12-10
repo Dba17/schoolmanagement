@@ -48,10 +48,10 @@ app.get("/", (req, res) => {
 
 // Registration route
 app.post("/register", (req, res) => {
-  const { name, fname, lname, email, password } = req.body;
+  const {id, name, fname, lname, email, password } = req.body;
 
   const sql =
-    "INSERT INTO std (name, fname, lname, email, password) VALUES (?, ?, ?, ?, ?)";
+    "INSERT INTO std (id, name, fname, lname, email, password) VALUES (?, ?, ?, ?, ?)";
 
   const values = [name, fname, lname, email, password];
 
