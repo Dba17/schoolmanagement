@@ -51,9 +51,9 @@ app.post("/register", (req, res) => {
   const {id, name, fname, lname, email, password } = req.body;
 
   const sql =
-    "INSERT INTO std (id, name, fname, lname, email, password) VALUES (?, ?, ?, ?, ?)";
+    "INSERT INTO std (id, name, fname, lname, email, password) VALUES (?,?, ?, ?, ?, ?)";
 
-  const values = [name, fname, lname, email, password];
+  const values = [id, name, fname, lname, email, password];
 
   db.query(sql, values, (err, result) => {
     if (err) {
