@@ -14,7 +14,7 @@ function Reg() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    fetch("http://localhost:5000/register", {
+    fetch("https://schoolmanagement-backend-two.vercel.app", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
