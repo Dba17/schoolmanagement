@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import { Resend } from "resend";
 import express from "express";
 import dotenv from "dotenv";
@@ -14,7 +15,15 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST,
+  port: Number(process.env.SMTP_PORT),
+  secure: false,
+  auth: {
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+  },
+});
 // PostgreSQL connection pool
 const db = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -77,10 +86,12 @@ app.get("/test-email", async (req, res) => {
 // Registration route
 
 
+
 app.post("/register", async (req, res) => {
   try {
     const { name, fname, lname, email, password } = req.body;
 
+    // 1. Validate registration fields
     if (!name || !fname || !lname || !email || !password) {
       return res.status(400).json({
         success: false,
@@ -88,10 +99,10 @@ app.post("/register", async (req, res) => {
       });
     }
 
-    // 1. Hash the password
+    // 2. Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // 2. Save the student and get their generated ID
+    // 3. Save student in Neon and retrieve student details
     const sql = `
       INSERT INTO stds (name, fname, lname, email, password)
       VALUES ($1, $2, $3, $4, $5)
@@ -108,30 +119,35 @@ app.post("/register", async (req, res) => {
 
     const student = result.rows[0];
 
-    // 3. Send notification to the administrator
-    const { data, error } = await resend.emails.send({
-      from: "School Management <onboarding@resend.dev>",
-      to: [process.env.ADMIN_EMAIL],
-      subject: "New Student Registered",
-      html: `
-        <h2>New Student Registration</h2>
-        <p><strong>Student ID:</strong> ${student.id}</p>
-        <p><strong>Name:</strong> ${student.name}</p>
-        <p><strong>Email:</strong> ${student.email}</p>
-      `,
-    });
+    // 4. Send welcome email using Nodemailer
+    try {
+      await transporter.sendMail({
+        from: `"School Management" <${process.env.SENDER_EMAIL}>`,
+        to: student.email,
+        subject: "Welcome to School Management System!",
+        html: `
+          <h2>Welcome, ${student.name}!</h2>
+          <p>Your student account has been successfully created.</p>
+          <p><strong>Student ID:</strong> ${student.id}</p>
+          <p>Thank you for joining our School Management System!</p>
+        `,
+      });
 
-    if (error) {
-      console.error("Admin notification error:", error);
+      return res.status(201).json({
+        success: true,
+        message: "Registration successful. Welcome email sent!",
+        emailSent: true,
+      });
+
+    } catch (emailError) {
+      console.error("Email sending error:", emailError);
+
+      return res.status(201).json({
+        success: true,
+        message: "Registration successful, but welcome email could not be sent.",
+        emailSent: false,
+      });
     }
-
-    return res.status(201).json({
-      success: true,
-      message: error
-        ? "Student registered, but notification email could not be sent."
-        : "Student registered and admin notification sent!",
-      emailSent: !error,
-    });
 
   } catch (err) {
     console.error("Registration error:", err);
@@ -206,6 +222,25 @@ app.post("/login", async (req, res) => {
   }
 });
 
+
+
+app.get("/test-smtp", async (req, res) => {
+  try {
+    await transporter.verify();
+
+    res.json({
+      success: true,
+      message: "Mailjet SMTP connection successful!",
+    });
+  } catch (error) {
+    console.error("SMTP connection error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Mailjet SMTP connection failed.",
+    });
+  }
+});
 
 // Local development server
 if (process.env.VERCEL !== "1") {
