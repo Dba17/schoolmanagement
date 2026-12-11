@@ -1,4 +1,4 @@
-
+import { Resend } from "resend";
 import express from "express";
 import dotenv from "dotenv";
 import pg from "pg";
@@ -14,6 +14,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+const resend = new Resend(process.env.RESEND_API_KEY);
 // PostgreSQL connection pool
 const db = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -32,6 +33,46 @@ db.query("SELECT 1")
 app.get("/", (req, res) => {
   res.send("Hello, World!");
 });
+
+//testing email sending
+
+app.get("/test-email", async (req, res) => {
+  try {
+    const { data, error } = await resend.emails.send({
+      from: "School Management <onboarding@resend.dev>",
+      to: ["dbellaxomarkon@gmail.com"],
+      subject: "Welcome to School Management System",
+      html: `
+        <h1>Welcome!</h1>
+        <p>Your email service is working successfully.</p>
+        <p>Thank you for joining our school management system.</p>
+      `,
+    });
+
+    if (error) {
+      console.error("Email error:", error);
+      return res.status(400).json({
+        success: false,
+        error: error.message,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Test email sent successfully",
+      id: data.id,
+    });
+
+  } catch (err) {
+    console.error("Email error:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to send test email",
+    });
+  }
+});
+
 
 // Registration route
 app.post("/register", async (req, res) => {
