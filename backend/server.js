@@ -17,9 +17,6 @@ app.use(express.json());
 // PostgreSQL connection pool
 const db = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: {
-    rejectUnauthorized: false,
-  },
 });
 
 // Test database connection
