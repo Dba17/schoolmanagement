@@ -76,20 +76,29 @@ app.get("/test-email", async (req, res) => {
 
 // Registration route
 
+
 app.post("/register", async (req, res) => {
   try {
     const { name, fname, lname, email, password } = req.body;
 
+    if (!name || !fname || !lname || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "All fields are required.",
+      });
+    }
+
     // 1. Hash the password
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // 2. Save student in PostgreSQL
+    // 2. Save the student and get their generated ID
     const sql = `
       INSERT INTO stds (name, fname, lname, email, password)
       VALUES ($1, $2, $3, $4, $5)
+      RETURNING id, name, email
     `;
 
-    await db.query(sql, [
+    const result = await db.query(sql, [
       name,
       fname,
       lname,
@@ -97,34 +106,31 @@ app.post("/register", async (req, res) => {
       hashedPassword,
     ]);
 
-    // 3. Send welcome email
+    const student = result.rows[0];
+
+    // 3. Send notification to the administrator
     const { data, error } = await resend.emails.send({
       from: "School Management <onboarding@resend.dev>",
-      to: [email],
-      subject: "Welcome to School Management System!",
+      to: [process.env.ADMIN_EMAIL],
+      subject: "New Student Registered",
       html: `
-        <h2>Welcome, ${name}!</h2>
-        <p>Your student account has been successfully created.</p>
-        <p>Thank you for joining our School Management System.</p>
-        <p>We are happy to have you with us!</p>
+        <h2>New Student Registration</h2>
+        <p><strong>Student ID:</strong> ${student.id}</p>
+        <p><strong>Name:</strong> ${student.name}</p>
+        <p><strong>Email:</strong> ${student.email}</p>
       `,
     });
 
     if (error) {
-      console.error("Welcome email error:", error);
-
-      return res.status(201).json({
-        success: true,
-        message: "Registration successful, but email could not be sent.",
-        emailSent: false,
-      });
+      console.error("Admin notification error:", error);
     }
 
-    // 4. Return success
     return res.status(201).json({
       success: true,
-      message: "Registration successful. Welcome email sent!",
-      emailSent: true,
+      message: error
+        ? "Student registered, but notification email could not be sent."
+        : "Student registered and admin notification sent!",
+      emailSent: !error,
     });
 
   } catch (err) {
@@ -136,6 +142,7 @@ app.post("/register", async (req, res) => {
     });
   }
 });
+
 
 
 // Login route
