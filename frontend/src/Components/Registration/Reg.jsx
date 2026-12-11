@@ -4,7 +4,6 @@ import "./reg.css";
 function Reg() {
   const [message, setMessage] = useState("");
   const [formData, setFormData] = useState({
-    id: "",
     name: "",
     fname: "",
     lname: "",
@@ -45,16 +44,6 @@ function Reg() {
     <div>
       <h1>Registration</h1>
       <form onSubmit={handleSubmit}>
-        <label htmlFor="id">ID:</label>
-        <input
-          type="text"
-          id="id"
-          name="id"
-          value={formData.id}
-          onChange={handleChange}
-          required
-        />
-        <br />
         <label htmlFor="name">Name:</label>
         <input
           type="text"
