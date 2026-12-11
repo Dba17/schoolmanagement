@@ -75,13 +75,15 @@ app.get("/test-email", async (req, res) => {
 
 
 // Registration route
+
 app.post("/register", async (req, res) => {
   try {
     const { name, fname, lname, email, password } = req.body;
 
-    // Hash the password
+    // 1. Hash the password
     const hashedPassword = await bcrypt.hash(password, 12);
 
+    // 2. Save student in PostgreSQL
     const sql = `
       INSERT INTO stds (name, fname, lname, email, password)
       VALUES ($1, $2, $3, $4, $5)
@@ -95,20 +97,46 @@ app.post("/register", async (req, res) => {
       hashedPassword,
     ]);
 
-    res.status(201).json({
+    // 3. Send welcome email
+    const { data, error } = await resend.emails.send({
+      from: "School Management <onboarding@resend.dev>",
+      to: [email],
+      subject: "Welcome to School Management System!",
+      html: `
+        <h2>Welcome, ${name}!</h2>
+        <p>Your student account has been successfully created.</p>
+        <p>Thank you for joining our School Management System.</p>
+        <p>We are happy to have you with us!</p>
+      `,
+    });
+
+    if (error) {
+      console.error("Welcome email error:", error);
+
+      return res.status(201).json({
+        success: true,
+        message: "Registration successful, but email could not be sent.",
+        emailSent: false,
+      });
+    }
+
+    // 4. Return success
+    return res.status(201).json({
       success: true,
-      message: "Student registered successfully",
+      message: "Registration successful. Welcome email sent!",
+      emailSent: true,
     });
 
   } catch (err) {
     console.error("Registration error:", err);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: "Error registering student",
     });
   }
 });
+
 
 // Login route
 
