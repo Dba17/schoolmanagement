@@ -41,7 +41,7 @@ app.post("/register", async (req, res) => {
     const { name, fname, lname, email, password } = req.body;
 
     const sql = `
-      INSERT INTO std (name, fname, lname, email, password)
+      INSERT INTO stds (name, fname, lname, email, password)
       VALUES ($1, $2, $3, $4, $5)
     `;
 
@@ -67,7 +67,7 @@ app.post("/login", async (req, res) => {
     const { email, password } = req.body;
 
     const sql = `
-      SELECT * FROM std
+      SELECT * FROM stds
       WHERE email = $1 AND password = $2
     `;
 
